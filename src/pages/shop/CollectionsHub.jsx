@@ -54,6 +54,7 @@ export default function CollectionsHub() {
               <div className="w-full store-surface">
                 <img
                   src={col.heroImage} loading="lazy"
+                  {...col.imageDimensions}
                   alt={col.name}
                   className="block h-auto w-full"
                 />
