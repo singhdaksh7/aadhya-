@@ -14,6 +14,8 @@ import {
   fetchCategories,
   fetchCollections,
   fetchCollectionBySlug,
+  normalizeProduct,
+  resolveMediaUrl,
 } from "../lib/api";
 
 function mapCollection(c) {
@@ -21,8 +23,8 @@ function mapCollection(c) {
   return {
     ...c,
     name: c.title,
-    itemCount: c.products?.length ?? 0,
-    products: c.products?.map((cp) => cp.product) ?? c.products,
+    heroImage: resolveMediaUrl(c.heroImage),
+    itemCount: c.itemCount ?? c.products?.length ?? 0,
   };
 }
 
@@ -50,13 +52,18 @@ export async function getProducts(params = {}) {
   else if (sortBy === "price-high") query.sort = "price_desc";
   else if (sortBy === "newest") query.sort = "newest";
 
-  const res = await fetchProducts(query);
-  let list = res.data || [];
-
+  let list;
   if (collectionSlug) {
-    const colRes = await fetchCollectionBySlug(collectionSlug).catch(() => ({ data: null }));
-    const ids = new Set((colRes.data?.products || []).map((cp) => cp.productId));
-    list = list.filter((p) => ids.has(p.id));
+    const res = await fetchCollectionBySlug(collectionSlug, { limit: query.limit, sort: query.sort, search });
+    list = (res.data?.products || []).map(normalizeProduct);
+    if (query.category || query.type || query.newArrival) {
+      const filtered = await fetchProducts(query);
+      const ids = new Set((filtered.data || []).map((product) => product.id));
+      list = list.filter((product) => ids.has(product.id));
+    }
+  } else {
+    const res = await fetchProducts(query);
+    list = res.data || [];
   }
   if (isNew) list = list.filter((p) => p.isNew);
   if (isBestSeller) list = list.filter((p) => p.isBestSeller);
@@ -95,7 +102,8 @@ export async function getCollections() {
 export async function getCollectionBySlug(slug) {
   try {
     const res = await fetchCollectionBySlug(slug);
-    return { data: mapCollection(res.data) };
+    const { collection, products, meta } = res.data;
+    return { data: mapCollection({ ...collection, products: products.map(normalizeProduct), itemCount: meta.total }) };
   } catch {
     return { data: null };
   }

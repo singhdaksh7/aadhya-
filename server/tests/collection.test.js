@@ -158,6 +158,12 @@ describe("Collection Engine (Phase D)", () => {
     const productIds = res.body.data.products.map((p) => p.id);
     expect(productIds).toContain(productId1);
     expect(productIds).toContain(productId2);
+    const listing = await request.get("/api/collections");
+    expect(listing.status).toBe(200);
+    expect(listing.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: col.id, itemCount: 2 }),
+      expect.objectContaining({ id: manualCollectionId, itemCount: 2 }),
+    ]));
     expect(productIds).not.toContain(productId3);
   });
 

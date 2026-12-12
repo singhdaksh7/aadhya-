@@ -1,3 +1,4 @@
+import { artworkDimensions } from "../uploads/artworkDimensions.js";
 import { prisma } from "../../lib/prisma.js";
 import { slugify } from "../../utils/slugify.js";
 import { ApiError } from "../../utils/ApiError.js";
@@ -41,12 +42,8 @@ export function validateRuleConfig(type, ruleConfig) {
   }
 }
 
-export async function resolveCollectionProducts(collection, query = {}) {
-  const page = Math.max(1, Number(query.page || 1));
-  const limit = Math.min(100, Math.max(1, Number(query.limit || 20)));
-  const skip = (page - 1) * limit;
-
-  let productWhere = { isActive: true };
+async function collectionProductWhere(collection, query = {}) {
+  const productWhere = { isActive: true };
 
   if (query.search) {
     productWhere.OR = [
@@ -65,35 +62,6 @@ export async function resolveCollectionProducts(collection, query = {}) {
 
   const type = collection.type || "MANUAL";
   const ruleConfig = collection.ruleConfig || {};
-
-  if (type === "MANUAL") {
-    const manualLinks = await prisma.collectionProduct.findMany({
-      where: { collectionId: collection.id },
-      orderBy: { sortOrder: "asc" },
-      include: {
-        product: {
-          include: PUBLIC_INCLUDE,
-        },
-      },
-    });
-
-    const activeProducts = manualLinks
-      .map((cp) => cp.product)
-      .filter((p) => p && p.isActive);
-
-    const total = activeProducts.length;
-    const paginated = activeProducts.slice(skip, skip + limit);
-
-    return {
-      items: paginated.map(serializePublicProduct),
-      meta: {
-        page,
-        limit,
-        total,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-      },
-    };
-  }
 
   if (type === "CATEGORY") {
     let categoryId = ruleConfig.categoryId;
@@ -128,6 +96,45 @@ export async function resolveCollectionProducts(collection, query = {}) {
     }
   }
 
+  return productWhere;
+}
+
+export async function resolveCollectionProducts(collection, query = {}) {
+  const page = Math.max(1, Number(query.page || 1));
+  const limit = Math.min(100, Math.max(1, Number(query.limit || 20)));
+  const skip = (page - 1) * limit;
+
+  if (collection.type === "MANUAL" || !collection.type) {
+    const manualLinks = await prisma.collectionProduct.findMany({
+      where: { collectionId: collection.id },
+      orderBy: { sortOrder: "asc" },
+      include: {
+        product: {
+          include: PUBLIC_INCLUDE,
+        },
+      },
+    });
+
+    const activeProducts = manualLinks
+      .map((cp) => cp.product)
+      .filter((p) => p && p.isActive);
+
+    const total = activeProducts.length;
+    const paginated = activeProducts.slice(skip, skip + limit);
+
+    return {
+      items: paginated.map(serializePublicProduct),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  const productWhere = await collectionProductWhere(collection, query);
+
   let orderBy = { createdAt: "desc" };
   if (query.sort === "price_asc") orderBy = { price: "asc" };
   if (query.sort === "price_desc") orderBy = { price: "desc" };
@@ -156,10 +163,19 @@ export async function resolveCollectionProducts(collection, query = {}) {
 }
 
 export async function listPublicCollections() {
-  return prisma.collection.findMany({
+  const collections = await prisma.collection.findMany({
     where: { isActive: true },
     orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
   });
+  return Promise.all(collections.map(async (collection) => {
+    const [itemCount, imageDimensions] = await Promise.all([
+      collection.type === "MANUAL"
+        ? prisma.collectionProduct.count({ where: { collectionId: collection.id, product: { isActive: true } } })
+        : collectionProductWhere(collection).then((where) => prisma.product.count({ where })),
+      artworkDimensions(collection.heroImage),
+    ]);
+    return { ...collection, itemCount, imageDimensions };
+  }));
 }
 
 export async function getPublicCollectionBySlug(slug, query = {}) {

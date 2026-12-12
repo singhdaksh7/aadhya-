@@ -175,8 +175,9 @@ export function fetchCollections() {
   return api.get("/collections");
 }
 
-export function fetchCollectionBySlug(slug) {
-  return api.get(`/collections/${slug}`);
+export function fetchCollectionBySlug(slug, params = {}) {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value != null)).toString();
+  return api.get(`/collections/${slug}${query ? `?${query}` : ""}`);
 }
 
 // --- Admin ---
