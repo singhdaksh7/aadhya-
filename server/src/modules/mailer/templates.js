@@ -237,6 +237,7 @@ export const EMAIL_TEMPLATES = {
 // Events an Admin can choose to be emailed about. `template` is the ADMIN_* template used, `defaultOn` the
 // recommended default (the noisy shipment milestones and refunds are off until the owner opts in).
 export const ADMIN_EVENTS = {
+  NEWSLETTER_SIGNUP: { label: "Newsletter signup", help: "An email when a new subscriber joins the newsletter.", defaultOn: true },
   NEW_ORDER: { label: "New order", help: "Every new order. Online orders are announced once payment is confirmed, so this email already shows payment as Paid.", template: "ADMIN_NEW_ORDER", defaultOn: true },
   PAYMENT_SUCCESS: { label: "Online payment successful", help: "Sent only when New order is switched off, because the New order email already covers a successful online payment.", template: "ADMIN_PAYMENT_STATUS", defaultOn: true },
   PAYMENT_FAILED: { label: "Payment failed", help: "An online payment attempt failed.", template: "ADMIN_PAYMENT_STATUS", defaultOn: true },

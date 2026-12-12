@@ -72,8 +72,8 @@ export default function CmsPage({ overrideSlug }) {
 
       {/* Featured Header Image */}
       {featuredImgUrl && (
-        <div className="rounded-2xl overflow-hidden shadow-sm border store-border max-h-96 w-full">
-          <img src={featuredImgUrl} alt={page.name} className="w-full h-full object-cover" />
+        <div className="rounded-2xl overflow-hidden shadow-sm border store-border w-full">
+          <img src={featuredImgUrl} alt={page.name} className="block h-auto w-full" />
         </div>
       )}
 

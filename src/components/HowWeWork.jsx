@@ -32,7 +32,7 @@ function ItemIcon({ item }) {
   );
 }
 
-export default function HowWeWork({ config = {} }) {
+export default function HowWeWork({ config = {}, imageDimensions }) {
   const [imageBroken, setImageBroken] = useState(false);
   const items = (Array.isArray(config.items) ? config.items : [])
     .filter((item) => item && item.enabled !== false && (item.title || "").trim())
@@ -58,7 +58,7 @@ export default function HowWeWork({ config = {} }) {
   const subtitle = (config.subtitle || "").trim();
 
   return (
-    <section data-testid="how-we-work" data-image-position={position} className="mx-auto max-w-7xl px-4 sm:px-8">
+    <section id="how-we-work" data-testid="how-we-work" data-image-position={position} className="mx-auto max-w-7xl px-4 sm:px-8">
       <div style={style} className={`overflow-hidden ${showBorder && !HEX.test(config.borderColor || "") ? "store-border" : ""} ${bgClass} ${dark ? "text-white" : "store-text"} ${imageSrc ? "grid lg:grid-cols-2" : ""}`}>
         {/* DOM order is heading, points, image so phones read top to bottom in that order. */}
         <div data-testid="how-we-work-content" className={`min-w-0 p-6 sm:p-10 lg:p-14 ${imageSrc ? (position === "LEFT" ? "lg:order-2" : "lg:order-1") : ""}`}>
@@ -80,9 +80,8 @@ export default function HowWeWork({ config = {} }) {
           )}
         </div>
         {imageSrc && (
-          <div data-testid="how-we-work-image" className={`relative min-h-[240px] overflow-hidden sm:min-h-[320px] lg:min-h-0 ${position === "LEFT" ? "lg:order-1" : "lg:order-2"}`}>
-            {/* Absolutely positioned so the picture never sets the row height: on desktop the card is exactly as tall as the text and the image fills that height. */}
-            <img src={optimizedUrl(imageSrc)} alt={config.imageAlt || ""} loading="lazy" decoding="async" onError={() => setImageBroken(true)} className="absolute inset-0 h-full w-full object-cover" />
+          <div data-testid="how-we-work-image" className={`min-w-0 self-center ${position === "LEFT" ? "lg:order-1" : "lg:order-2"}`}>
+            <img {...imageDimensions} src={optimizedUrl(imageSrc)} alt={config.imageAlt || ""} loading="lazy" decoding="async" onError={() => setImageBroken(true)} className="block h-auto w-full" />
           </div>
         )}
       </div>

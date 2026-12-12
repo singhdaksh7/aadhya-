@@ -59,7 +59,7 @@ async function getMailer() {
 // EmailLog row per attempt: recipient, event, subject, outcome and a safe provider message id. It never
 // stores bodies, login codes, reset links or SMTP credentials, and never throws: callers decide what a
 // failed email means (order/payment/shipment state must never depend on it).
-export async function deliverEmail({ to, subject, html, text, type, event = null, orderId = null, source = null, notificationId = null, audience = "CUSTOMER" }) {
+export async function deliverEmail({ to, subject, html, text, type, event = null, orderId = null, source = null, notificationId = null, audience = "CUSTOMER", logProviderError = true }) {
   const cfg = await getSmtpConfig();
   const { mailer } = await getMailer();
   const logBase = { type, event: event || type, recipient: to, orderId, subject: String(subject || "").slice(0, 200), source, notificationId, audience };
@@ -79,10 +79,10 @@ export async function deliverEmail({ to, subject, html, text, type, event = null
     await writeLog({ status: "SENT", providerMessageId: info?.messageId || null, sentAt: new Date() });
     return { sent: true, messageId: info?.messageId || null };
   } catch (err) {
-    let message = String(err?.message || "send failed");
+    let message = logProviderError ? String(err?.message || "send failed") : "Newsletter email could not be sent";
     if (cfg.pass) message = message.split(cfg.pass).join("***");
     message = message.slice(0, 300);
-    console.error(`[email] ${type} to ${to} failed:`, message);
+    if (logProviderError) console.error(`[email] ${type} to ${to} failed:`, message);
     await writeLog({ status: "FAILED", failureMessage: message });
     return { sent: false, reason: "send_failed", error: message };
   }

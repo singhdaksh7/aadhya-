@@ -75,8 +75,8 @@ export default function SystemPage({ slug, eyebrow = "Customer Information", fal
         {excerpt && <p className="max-w-2xl text-sm leading-relaxed store-muted sm:text-base">{excerpt}</p>}
       </header>
       {image && (
-        <div className="max-h-96 w-full overflow-hidden rounded-2xl border store-border">
-          <img src={image} alt={page.name} className="h-full w-full object-cover" />
+        <div className="w-full overflow-hidden rounded-2xl border store-border">
+          <img src={image} alt={page.name} className="block h-auto w-full" />
         </div>
       )}
       <RichTextRenderer content={interpolateCommercial(page.content || "", ctx)} className="py-2" />

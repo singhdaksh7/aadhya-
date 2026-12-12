@@ -177,10 +177,10 @@ describe("TrustBanner image-only mode", () => {
     expect(broken.container).toBeEmptyDOMElement();
   });
 
-  it("keeps a compact fixed height and crops the picture instead of growing", () => {
+  it("caps the compact banner height while preserving the full artwork", () => {
     view({ ...base, bannerHeightDesktop: 150, bannerHeightMobile: 90 });
     const img = screen.getByTestId("trust-banner").querySelector("img");
-    expect(img).toHaveClass("object-cover", "h-[var(--tb-img-m)]", "sm:h-[var(--tb-img-d)]");
+    expect(img).toHaveClass("h-auto", "w-auto", "max-h-[var(--tb-img-m)]", "sm:max-h-[var(--tb-img-d)]");
     expect(img.style.getPropertyValue("--tb-img-d")).toBe("150px");
     expect(img.style.getPropertyValue("--tb-img-m")).toBe("90px");
   });

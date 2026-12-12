@@ -113,8 +113,8 @@ export default function BlogDetail() {
 
         {/* Featured Image */}
         {featuredImgUrl && (
-          <div className="rounded-3xl overflow-hidden shadow-sm border store-border max-h-[480px] w-full">
-            <img src={optimizedUrl(featuredImgUrl)} alt={post.title} className="w-full h-full object-cover" />
+          <div className="rounded-3xl overflow-hidden shadow-sm border store-border w-full">
+            <img src={optimizedUrl(featuredImgUrl)} alt={post.title} className="block h-auto w-full" />
           </div>
         )}
 

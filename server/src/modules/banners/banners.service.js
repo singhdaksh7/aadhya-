@@ -1,3 +1,4 @@
+import { artworkDimensions } from "../uploads/artworkDimensions.js";
 import { prisma } from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 
@@ -54,7 +55,7 @@ export async function listPublicBanners(placement = "HOME_HERO") {
   await ensureDefaultBanners();
   const now = new Date();
 
-  return prisma.banner.findMany({
+  const banners = await prisma.banner.findMany({
     where: {
       placement,
       isActive: true,
@@ -63,6 +64,13 @@ export async function listPublicBanners(placement = "HOME_HERO") {
     },
     orderBy: { sortOrder: "asc" },
   });
+  return Promise.all(banners.map(async (banner) => {
+    const [desktopDimensions, mobileDimensions] = await Promise.all([
+      artworkDimensions(banner.desktopImage),
+      artworkDimensions(banner.mobileImage),
+    ]);
+    return { ...banner, desktopDimensions, mobileDimensions };
+  }));
 }
 
 export async function listAdminBanners() {

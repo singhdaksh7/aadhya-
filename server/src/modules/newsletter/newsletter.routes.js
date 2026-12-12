@@ -6,6 +6,27 @@ import { asyncHandler } from "../../utils/asyncHandler.js";
 import { created, ok } from "../../utils/apiResponse.js";
 import { newsletterLimiter } from "../../middleware/rateLimiters.js";
 
+import { deliverEmail } from "../email/email.service.js";
+import { getAdminNotificationSettings } from "../mailer/mailer.service.js";
+
+async function notifyNewsletterSignup() {
+  const { events } = await getAdminNotificationSettings();
+  if (!events.NEWSLETTER_SIGNUP) return;
+  const recipients = await prisma.adminNotificationRecipient.findMany({
+    where: { enabled: true },
+    select: { email: true },
+  });
+  await Promise.all(recipients.map(({ email }) => deliverEmail({
+    to: email,
+    type: "ADMIN_NEWSLETTER_SIGNUP",
+    audience: "ADMIN",
+    source: "NEWSLETTER",
+    subject: "New newsletter subscriber",
+    text: "A new subscriber joined your newsletter. Open Admin → Newsletter to view your subscribers.",
+    logProviderError: false,
+  })));
+}
+
 const emailSchema = z.string().trim().min(1, "Please enter your email address.").max(254, "That email address is too long.").email("Please enter a valid email address.");
 
 // Public: POST /api/newsletter/subscribe. Subscribing an address that is already on the list is a
@@ -22,8 +43,12 @@ newsletterRouter.post(
       return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message, details: [{ path: "email", message }] } });
     }
     const email = parsed.data.toLowerCase();
-    await prisma.newsletterSubscriber.upsert({ where: { email }, create: { email }, update: {} });
+    // PostgreSQL claims the new address atomically, including simultaneous signups.
+    const { count } = await prisma.newsletterSubscriber.createMany({ data: { email }, skipDuplicates: true });
     created(res, { subscribed: true });
+    if (count) {
+      void notifyNewsletterSignup().catch(() => console.error("[newsletter] Could not dispatch signup notification"));
+    }
   })
 );
 

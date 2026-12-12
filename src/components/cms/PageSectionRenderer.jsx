@@ -50,8 +50,8 @@ function SectionItem({ section }) {
             )}
           </div>
           {content.imageUrl && (
-            <div className="w-full md:w-1/2 aspect-video rounded-2xl overflow-hidden border store-border shadow-sm">
-              <img src={resolveProductImageUrl(content.imageUrl)} alt="" className="w-full h-full object-cover" />
+            <div className="w-full md:w-1/2 rounded-2xl overflow-hidden border store-border shadow-sm">
+              <img src={resolveProductImageUrl(content.imageUrl)} alt={content.imageAlt || ""} className="block h-auto w-full" />
             </div>
           )}
         </div>
@@ -61,8 +61,8 @@ function SectionItem({ section }) {
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center py-4">
           {content.imageUrl && (
-            <div className="aspect-square rounded-2xl overflow-hidden border store-border shadow-sm">
-              <img src={resolveProductImageUrl(content.imageUrl)} alt="" className="w-full h-full object-cover" />
+            <div className="min-w-0 rounded-2xl overflow-hidden border store-border shadow-sm">
+              <img src={resolveProductImageUrl(content.imageUrl)} alt={content.imageAlt || ""} className="block h-auto w-full" />
             </div>
           )}
           <div className="space-y-4">

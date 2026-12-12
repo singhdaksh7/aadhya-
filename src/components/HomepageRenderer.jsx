@@ -1,4 +1,6 @@
 import React, { useMemo } from "react";
+import { resolveMediaUrl } from "../lib/api";
+import { optimizedUrl } from "../lib/imageVariants";
 import { Link } from "react-router-dom";
 import PromoStrip from "./PromoStrip";
 import HowWeWork from "./HowWeWork";
@@ -50,11 +52,11 @@ export default function HomepageRenderer({ sections: allSections = [], newArriva
         if (typeof window !== "undefined" && window.__AADYA_HEADER_RENDERED__) return null;
         return <PromoStrip key={section.id} promoConfig={s} />;
       }
-      case "HERO_CAROUSEL": case "HERO": return <HeroBannerCarousel key={section.id} />;
+      case "HERO_CAROUSEL": case "HERO": return <HeroBannerCarousel key={section.id} bannersOverride={section.banners} />;
       case "TRUST_STRIP": case "TRUST_BADGES": return <TrustServiceStrip key={section.id} items={s.items} config={s} />;
       case "TRUST_BANNER": return <TrustBanner key={section.id} config={s} />;
       case "EXPLORE_MORE": return <ExploreMore key={section.id} config={s} />;
-      case "OUR_JOURNEY": return <OurJourney key={section.id} config={s} />;
+      case "OUR_JOURNEY": return <OurJourney key={section.id} config={s} imageDimensions={section.imageDimensions} />;
       case "PROMO_BANNERS_2UP": case "MULTI_BANNER": return <PromoBanners2Up key={section.id} promoCards={s.items} layout={s.layout} showSubtitle={s.showSubtitle === true} />;
       case "NEW_ARRIVALS": case "BEST_SELLERS": {
         const isNew = section.type === "NEW_ARRIVALS"; const defaults = isNew ? ["Fresh Drops", "New This Week", "View All New Arrivals", "/new-arrivals", "New pieces selected for the season"] : ["Most Cherished", "Best Sellers", "View All Best Sellers", "/best-sellers", "Loved most by our community"];
@@ -75,7 +77,7 @@ export default function HomepageRenderer({ sections: allSections = [], newArriva
         if (!isLoading && !collection) return null; // no configured/active collection: hide, never a broken card
         if (!collection) return null;
         const target = s.ctaUrl || (s.collectionSlug ? `/collections/${s.collectionSlug}` : `/collections/${collection.slug}`);
-        return <section key={section.id} className="mx-auto max-w-7xl px-4 sm:px-8"><div className={`grid items-center overflow-hidden rounded-2xl border store-border lg:grid-cols-12 ${s.backgroundStyle === "WHITE" ? "store-bg" : "store-surface"}`}><div className="space-y-5 p-8 sm:p-14 lg:col-span-6"><span className="text-xs font-bold uppercase tracking-widest store-secondary">{s.eyebrow || "Featured Editorial Collection"}</span><h2 className="font-serif-display text-3xl font-bold store-text sm:text-4xl lg:text-5xl">{s.title || collection.name || collection.title}</h2>{s.description !== "" && <p className="text-sm leading-relaxed store-muted sm:text-base">{s.description || collection.description}</p>}<SafeLink to={target} className="inline-flex items-center gap-2 rounded-full store-bg-primary px-7 py-3 text-xs font-semibold uppercase tracking-wider text-white shadow-xs transition store-primary-hover">{cleanCtaLabel(s.ctaLabel, "Explore Collection")} <IconArrowRight className="h-4 w-4" /></SafeLink></div><div className="group min-h-[340px] overflow-hidden aspect-square sm:aspect-video lg:col-span-6 lg:aspect-auto"><img src={s.image || collection.heroImage} alt={s.imageAlt || s.title || collection.name || collection.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /></div></div></section>;
+        return <section key={section.id} className="mx-auto max-w-7xl px-4 sm:px-8"><div className={`grid items-center overflow-hidden rounded-2xl border store-border lg:grid-cols-12 ${s.backgroundStyle === "WHITE" ? "store-bg" : "store-surface"}`}><div className="space-y-5 p-8 sm:p-14 lg:col-span-6"><span className="text-xs font-bold uppercase tracking-widest store-secondary">{s.eyebrow || "Featured Editorial Collection"}</span><h2 className="font-serif-display text-3xl font-bold store-text sm:text-4xl lg:text-5xl">{s.title || collection.name || collection.title}</h2>{s.description !== "" && <p className="text-sm leading-relaxed store-muted sm:text-base">{s.description || collection.description}</p>}<SafeLink to={target} className="inline-flex items-center gap-2 rounded-full store-bg-primary px-7 py-3 text-xs font-semibold uppercase tracking-wider text-white shadow-xs transition store-primary-hover">{cleanCtaLabel(s.ctaLabel, "Explore Collection")} <IconArrowRight className="h-4 w-4" /></SafeLink></div><div className="min-w-0 lg:col-span-6">{(s.image || collection.heroImage) && <img {...section.imageDimensions} src={optimizedUrl(resolveMediaUrl(s.image || collection.heroImage))} alt={s.imageAlt || s.title || collection.name || collection.title} className="block h-auto w-full" loading="lazy" />}</div></div></section>;
       }
       case "SHOP_THE_LOOK": {
         const looks = enabled(s.items || []);
@@ -91,7 +93,7 @@ export default function HomepageRenderer({ sections: allSections = [], newArriva
       }
       case "EDITORIAL_BRAND": case "IMAGE_TEXT": return <EditorialProductSection key={section.id} section={section} />;
       case "NEWSLETTER": return <section key={section.id} data-testid="newsletter-section" className="mx-auto max-w-4xl px-4 pb-12 pt-4 text-center sm:px-8 sm:pb-16"><div className="space-y-4 rounded-2xl border store-border store-surface p-8 sm:p-12"><span className="text-xs font-semibold uppercase tracking-widest store-primary">{s.eyebrow || "Join Our Circle"}</span><h2 className="font-serif-display text-3xl font-bold store-text sm:text-4xl">{s.title || "Stories of Craft & New Arrivals"}</h2><p className="mx-auto max-w-md text-xs leading-relaxed store-muted sm:text-sm">{s.description}</p><NewsletterForm settings={s} /></div></section>;
-      case "HOW_WE_WORK": return <HowWeWork key={section.id} config={s} />;
+      case "HOW_WE_WORK": return <HowWeWork key={section.id} config={s} imageDimensions={section.imageDimensions} />;
       case "TESTIMONIALS": return <ReviewsSection key={section.id} section={section} />;
       case "SHOPPABLE_REELS": return <ShoppableReels key={section.id} section={section} />;
       case "BLOG_PREVIEW": return <BlogPreviewSection key={section.id} section={section} />;
