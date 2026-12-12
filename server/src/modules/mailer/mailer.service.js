@@ -309,7 +309,7 @@ async function buildAdminMail(orderId, adminEvent, extra = {}) {
 // Emails every enabled internal recipient about `adminEvent`. Never throws.
 export async function notifyAdminEvent(orderId, adminEvent, { source = "SYSTEM", providerEventId = null, extra = {}, dedupeSuffix = "" } = {}) {
   try {
-    if (!ADMIN_EVENTS[adminEvent]) return { sent: 0, reason: "unknown_event" };
+    if (!ADMIN_EVENTS[adminEvent]?.template) return { sent: 0, reason: "unknown_event" };
     const { events } = await getAdminNotificationSettings();
     if (!events[adminEvent]) return { sent: 0, reason: "disabled" };
     // An online order is announced once, at payment confirmation, by the New order email (it shows Paid).

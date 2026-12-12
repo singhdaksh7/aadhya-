@@ -1,3 +1,5 @@
+import { listPublicBanners } from "../banners/banners.service.js";
+import { artworkDimensions } from "../uploads/artworkDimensions.js";
 import { prisma } from "../../lib/prisma.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { ensureDefaultGiftingPage } from "./page.service.js";
@@ -245,11 +247,32 @@ export async function getPublicHomepage() {
   const homePage = await ensureDefaultHomepage();
 
   const enabledSections = homePage.sections.filter((s) => s.isEnabled);
+  const heroBanners = enabledSections.some(({ type }) => type === "HERO_CAROUSEL" || type === "HERO")
+    ? listPublicBanners().catch(() => undefined)
+    : undefined;
 
   // Batch-resolve product-driven sections server-side (one query per section, not
   // per card) so the storefront receives real, active, correctly-ordered products
   // and never has to render an empty grid because nobody fetched the data.
   const sections = await Promise.all(enabledSections.map(async (section) => {
+    if (section.type === "HERO_CAROUSEL" || section.type === "HERO") {
+      return { ...section, banners: await heroBanners };
+    }
+    const settings = section.settings || {};
+    if (section.type === "PROMO_BANNERS_2UP" || section.type === "MULTI_BANNER") {
+      if (!Array.isArray(settings.items)) return section;
+      const items = await Promise.all(settings.items.map(async (item) => {
+        const [imageDimensions, mobileDimensions] = await Promise.all([
+          artworkDimensions(item.image || item.mobileImage),
+          artworkDimensions(item.mobileImage),
+        ]);
+        return { ...item, imageDimensions, mobileDimensions };
+      }));
+      return { ...section, settings: { ...settings, items } };
+    }
+    if (["HOW_WE_WORK", "OUR_JOURNEY", "EDITORIAL_BRAND", "IMAGE_TEXT"].includes(section.type)) {
+      return { ...section, imageDimensions: await artworkDimensions(settings.image) };
+    }
     if (section.type === "NEW_ARRIVALS" || section.type === "BEST_SELLERS") {
       const items = await resolveProductSectionItems(section);
       return { ...section, products: items };
@@ -260,7 +283,7 @@ export async function getPublicHomepage() {
     }
     if (section.type === "FEATURED_COLLECTION" || section.type === "COLLECTION") {
       const collection = await resolveFeaturedCollectionSection(section);
-      return { ...section, collection };
+      return { ...section, collection, imageDimensions: await artworkDimensions(settings.image || collection?.heroImage) };
     }
     if (section.type === "BOOKS_SHELF" || section.type === "BOOKS") {
       const items = await resolveBooksSectionItems(section);

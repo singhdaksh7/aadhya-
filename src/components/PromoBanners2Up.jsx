@@ -3,7 +3,7 @@ import { optimizedUrl } from "../lib/imageVariants";
 import { Link } from "react-router-dom";
 import { resolveMediaUrl } from "../lib/api";
 import { ctaLabel } from "../lib/cta";
-import { BANNER_ALIGN_CLASSES, BANNER_OVERLAY_CLASSES } from "../lib/homepageConfig";
+import { BANNER_OVERLAY_CLASSES } from "../lib/homepageConfig";
 
 const DEFAULT_PROMO_CARDS = [
   {
@@ -23,11 +23,11 @@ const DEFAULT_PROMO_CARDS = [
   }
 ];
 
-// Alignment of the on-image copy block. Overlay text only: nothing is ever rendered below the image.
+// Alignment of the on-image copy block.
 const POSITION = {
-  LEFT: "items-start justify-end text-left sm:justify-center",
-  CENTER: "items-center justify-end text-center sm:justify-center",
-  RIGHT: "items-end justify-end text-right sm:justify-center",
+  LEFT: "items-start justify-end text-left",
+  CENTER: "items-center justify-end text-center",
+  RIGHT: "items-end justify-end text-right",
 };
 
 export default function PromoBanners2Up({ promoCards, layout = "FULL", showSubtitle = false }) {
@@ -44,18 +44,19 @@ export default function PromoBanners2Up({ promoCards, layout = "FULL", showSubti
             key={card.id || idx}
             to={card.ctaUrl || "/shop"}
             data-testid="promo-banner"
-            className={`group relative block w-full overflow-hidden rounded-2xl store-surface ${split ? "aspect-[4/5] md:aspect-[4/5] lg:aspect-[5/6]" : "aspect-[4/5] sm:aspect-[16/9] lg:aspect-[21/9]"}`}
+            className="group relative grid min-w-0 w-full self-start overflow-hidden rounded-2xl bg-charcoal focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            <picture>
-              {card.mobileImage && <source media="(max-width: 767px)" srcSet={resolveMediaUrl(card.mobileImage)} />}
+            <picture className="col-start-1 row-start-1 self-center">
+              {card.mobileImage && <source media="(max-width: 767px)" srcSet={optimizedUrl(resolveMediaUrl(card.mobileImage))} {...card.mobileDimensions} />}
               <img
-                src={optimizedUrl(resolveMediaUrl(card.image))}
+                src={optimizedUrl(resolveMediaUrl(card.image || card.mobileImage))}
+                {...card.imageDimensions}
                 alt={card.imageAlt || card.title}
                 loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-[1.03]"
+                className="block h-auto w-full"
               />
             </picture>
-            <div data-testid="promo-banner-overlay" data-align={card.textAlign || "LEFT"} className={`absolute inset-0 flex flex-col bg-gradient-to-t ${BANNER_OVERLAY_CLASSES[card.overlayStrength] || BANNER_OVERLAY_CLASSES.MEDIUM} px-6 py-8 sm:px-12 lg:px-20 ${POSITION[card.textAlign] || POSITION.LEFT} text-white [text-shadow:0_1px_20px_rgba(0,0,0,0.4)]`}>
+            <div data-testid="promo-banner-overlay" data-align={card.textAlign || "LEFT"} className={`relative col-start-1 flex min-w-0 flex-col ${card.mobileImage ? "row-start-1" : "row-start-2 sm:row-start-1"} bg-gradient-to-t ${BANNER_OVERLAY_CLASSES[card.overlayStrength] || BANNER_OVERLAY_CLASSES.MEDIUM} px-6 pb-5 pt-8 sm:px-12 sm:pb-6 sm:pt-12 lg:px-20 ${POSITION[card.textAlign] || POSITION.LEFT} text-white [text-shadow:0_1px_20px_rgba(0,0,0,0.4)]`}>
               {card.eyebrow && (
                 <span className="mb-3 text-[11px] font-medium uppercase tracking-[0.3em] text-white/90">{card.eyebrow}</span>
               )}
@@ -67,7 +68,7 @@ export default function PromoBanners2Up({ promoCards, layout = "FULL", showSubti
               )}
               <span
                 data-testid="promo-banner-cta"
-                className="mt-6 inline-flex items-center gap-3 border border-white/85 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.2em] text-white transition-colors group-hover:bg-white group-hover:text-charcoal"
+                className="mt-6 min-h-11 inline-flex items-center gap-3 border border-white/85 px-7 py-3 text-[11px] font-medium uppercase tracking-[0.2em] text-white transition-colors group-hover:bg-white group-hover:text-charcoal"
               >
                 {ctaLabel(card.ctaLabel, "Shop Now")}
                 <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>

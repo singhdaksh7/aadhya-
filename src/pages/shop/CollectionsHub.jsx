@@ -51,11 +51,11 @@ export default function CollectionsHub() {
                 to={`/collections/${col.slug}`}
                 className="group overflow-hidden rounded-3xl border border-[var(--theme-border)] store-bg transition hover:border-[var(--theme-primary)]/40 hover:shadow-xl"
               >
-              <div className="aspect-[16/10] w-full overflow-hidden store-surface">
+              <div className="w-full store-surface">
                 <img
-                  src={col.heroImage}
+                  src={col.heroImage} loading="lazy"
                   alt={col.name}
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  className="block h-auto w-full"
                 />
               </div>
               <div className="p-8 space-y-3">

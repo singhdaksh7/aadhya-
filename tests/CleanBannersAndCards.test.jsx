@@ -21,7 +21,8 @@ describe("image-first editorial banners", () => {
     const link = screen.getByRole("link");
     const overlay = screen.getByTestId("promo-banner-overlay");
     expect(link.contains(overlay)).toBe(true);
-    expect(overlay.className).toContain("absolute inset-0");
+    expect(overlay).toHaveClass("sm:row-start-1");
+    expect(overlay).toHaveClass("row-start-2");
     expect(overlay.querySelector("img")).toBeNull();
     expect(link.querySelector("img")).not.toBeNull();
     // nothing renders after the image block (no content under the card)

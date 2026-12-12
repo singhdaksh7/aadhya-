@@ -36,7 +36,7 @@ const visibleMilestones = (list) =>
  * Static by design (no animation), so it is inherently reduced-motion safe. Renders nothing when
  * there are no enabled milestones.
  */
-export default function OurJourney({ config = {} }) {
+export default function OurJourney({ config = {}, imageDimensions }) {
   const items = visibleMilestones(config.milestones);
   const [imageBroken, setImageBroken] = useState(false);
   if (items.length === 0) return null;
@@ -70,7 +70,7 @@ export default function OurJourney({ config = {} }) {
         </ol>
         {sideImage && (
           <div data-testid="journey-side-image" className={`mt-10 overflow-hidden rounded-2xl lg:sticky lg:top-28 lg:mt-0 ${imageLeft ? "lg:order-1" : ""}`}>
-            <img src={optimizedUrl(sideImage)} alt={config.imageAlt || ""} loading="lazy" decoding="async" onError={() => setImageBroken(true)} className="aspect-[4/5] w-full object-cover" />
+            <img {...imageDimensions} src={optimizedUrl(sideImage)} alt={config.imageAlt || ""} loading="lazy" decoding="async" onError={() => setImageBroken(true)} className="block h-auto w-full" />
           </div>
         )}
       </div>

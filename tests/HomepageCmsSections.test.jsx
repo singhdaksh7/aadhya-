@@ -93,7 +93,8 @@ describe("editorial banners (PROMO_BANNERS_2UP)", () => {
     const { unmount } = wrap(<PromoBanners2Up promoCards={[{ id: "1", title: "Gift Edit", subtitle: "Heritage objects", image: "/a.jpg", ctaLabel: "Explore", ctaUrl: "/g" }]} />);
     const card = screen.getByTestId("promo-banner");
     const overlay = screen.getByTestId("promo-banner-overlay");
-    expect(overlay.className).toContain("absolute inset-0");
+    expect(overlay).toHaveClass("sm:row-start-1");
+    expect(overlay).toHaveClass("row-start-2");
     expect(overlay.contains(screen.getByRole("heading", { level: 3 }))).toBe(true);
     expect(overlay.contains(screen.getByTestId("promo-banner-cta"))).toBe(true);
     // nothing but the image wrapper and the overlay lives inside the banner (no block below the image)

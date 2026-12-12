@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import supertest from "supertest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
@@ -7,11 +7,20 @@ import { newsletterLimiter } from "../src/middleware/rateLimiters.js";
 import { corsOriginsFrom } from "../src/config/env.js";
 import { csvCell } from "../src/modules/newsletter/newsletter.routes.js";
 
+const sendMail = vi.hoisted(() => vi.fn());
+vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
+
+const notice = { type: "ADMIN_NEWSLETTER_SIGNUP" };
+
 const request = supertest(createApp());
 
 describe("Newsletter subscribe", () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(async () => {
     await resetDb();
+    await prisma.adminNotificationRecipient.deleteMany();
+    vi.stubEnv("SMTP_HOST", "smtp.example.test");
+    sendMail.mockReset().mockResolvedValue({ messageId: "signup-test" });
   });
 
   it("subscribes a valid email (lower-cased, trimmed)", async () => {
@@ -27,6 +36,33 @@ describe("Newsletter subscribe", () => {
     expect(again.status).toBe(201);
     expect(again.body.data.subscribed).toBe(true);
     expect(await prisma.newsletterSubscriber.count()).toBe(1);
+  });
+
+  it("notifies only enabled configured recipients once for concurrent duplicates", async () => {
+    await prisma.adminNotificationRecipient.createMany({ data: [
+      { email: "newsletter-team@example.test" },
+      { email: "paused@example.test", enabled: false },
+    ] });
+    const subscribe = () => request.post("/api/newsletter/subscribe").send({ email: "reader@example.com" });
+    const results = await Promise.all([subscribe(), subscribe()]);
+    expect(results.map((res) => res.status)).toEqual([201, 201]);
+    await vi.waitFor(async () => expect(await prisma.emailLog.count({ where: { ...notice, status: "SENT" } })).toBe(1));
+    expect(await prisma.newsletterSubscriber.count()).toBe(1);
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: "newsletter-team@example.test" }));
+    expect(sendMail.mock.calls[0][0].text).not.toContain("reader@example.com");
+  });
+
+  it("keeps the subscriber when SMTP fails and logs a safe outcome", async () => {
+    await prisma.adminNotificationRecipient.create({ data: { email: "team@example.test" } });
+    sendMail.mockRejectedValueOnce(new Error("private provider details"));
+    const res = await request.post("/api/newsletter/subscribe").send({ email: "reader@example.com" });
+    expect(res.status).toBe(201);
+    expect(res.body.data).toEqual({ subscribed: true });
+    await vi.waitFor(async () => expect(await prisma.emailLog.findFirst({ where: notice })).toMatchObject({
+      status: "FAILED", failureMessage: "Newsletter email could not be sent",
+    }));
+    expect(await prisma.newsletterSubscriber.count({ where: { email: "reader@example.com" } })).toBe(1);
   });
 
   it("rejects invalid, missing and empty emails with a readable 400 message", async () => {
@@ -53,6 +89,7 @@ describe("Newsletter admin", () => {
   const auth = () => ({ Authorization: `Bearer ${token}` });
   beforeEach(async () => {
     await resetDb();
+    await prisma.adminNotificationRecipient.deleteMany();
     await seedTestAdmin({ email: "admin@test.local", password: "TestPassword123!" });
     const login = await request.post("/api/admin/auth/login").send({ email: "admin@test.local", password: "TestPassword123!" });
     token = login.body.data.accessToken;
