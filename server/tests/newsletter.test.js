@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { once } from "node:events";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
 import supertest from "supertest";
 import { createApp } from "../src/app.js";
 import { prisma } from "../src/lib/prisma.js";
@@ -12,7 +13,16 @@ vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) 
 
 const notice = { type: "ADMIN_NEWSLETTER_SIGNUP" };
 
-const request = supertest(createApp());
+let server;
+let request;
+beforeAll(async () => {
+  server = createApp().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  request = supertest(server);
+});
+afterAll(async () => {
+  if (server) await new Promise((resolve) => server.close(resolve));
+});
 
 describe("Newsletter subscribe", () => {
   afterEach(() => vi.unstubAllEnvs());
